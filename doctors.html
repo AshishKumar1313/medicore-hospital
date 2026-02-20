@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediCore — Doctors</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-w: 260px; --bg: #f4f6fb; --white: #ffffff; --text: #0f172a;
+      --muted: #64748b; --border: #e2e8f0; --blue: #1d4ed8; --blue-light: #eff6ff;
+      --blue-mid: #3b82f6; --green: #059669; --green-light: #ecfdf5;
+      --orange: #d97706; --orange-light: #fffbeb; --red: #dc2626;
+      --red-light: #fef2f2; --sidebar-bg: #0f172a; --sidebar-text: #94a3b8;
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); min-height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; }
+    .sidebar-logo { padding: 1.75rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .logo-icon { width: 40px; height: 40px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .logo-text { font-size: 1.2rem; font-weight: 700; color: white; }
+    .logo-text span { color: var(--blue-mid); }
+    .sidebar-section { padding: 1.25rem 1rem 0.5rem; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: #334155; font-weight: 600; }
+    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; margin: 0.15rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--sidebar-text); font-size: 0.9rem; transition: all 0.2s; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+    .nav-item.active { background: var(--blue); color: white; font-weight: 500; }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding: 1rem; border-top: 1px solid rgba(255,255,255,0.06); }
+    .user-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.04); }
+    .user-avatar { width: 36px; height: 36px; background: var(--blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 0.85rem; }
+    .user-info { flex: 1; }
+    .user-name { font-size: 0.85rem; color: white; font-weight: 500; }
+    .user-role { font-size: 0.72rem; color: var(--sidebar-text); }
+    .logout-btn { background: none; border: none; color: var(--sidebar-text); cursor: pointer; font-size: 1rem; transition: color 0.2s; }
+    .logout-btn:hover { color: var(--red); }
+
+    /* MAIN */
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .topbar-left h1 { font-size: 1.3rem; font-weight: 700; }
+    .topbar-left p { font-size: 0.8rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; text-decoration: none; }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-danger { background: var(--red-light); color: var(--red); }
+    .btn-danger:hover { background: var(--red); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+
+    .content { padding: 2rem; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+    .search-input { display: flex; align-items: center; gap: 0.5rem; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 1rem; flex: 1; max-width: 400px; }
+    .search-input input { border: none; background: none; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; width: 100%; }
+
+    /* DOCTORS GRID */
+    .doctors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+    .doctor-card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; transition: all 0.2s; animation: fadeUp 0.4s ease forwards; opacity: 0; }
+    .doctor-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); transform: translateY(-2px); }
+    .doctor-card-top { padding: 1.5rem; display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--border); }
+    .doc-avatar { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 1.2rem; flex-shrink: 0; }
+    .doc-name { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem; }
+    .doc-spec { font-size: 0.8rem; color: var(--blue); font-weight: 500; }
+    .doctor-card-body { padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .doc-info-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--muted); }
+    .doctor-card-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--white); border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; transform: translateY(20px); transition: transform 0.2s; }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 1.1rem; font-weight: 600; }
+    .modal-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--muted); }
+    .modal-body { padding: 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .form-group input, .form-group select { padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; transition: border-color 0.2s; background: var(--bg); }
+    .form-group input:focus, .form-group select:focus { border-color: var(--blue); background: white; }
+    .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.75rem; }
+
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 2rem; right: 2rem; color: white; padding: 0.9rem 1.5rem; border-radius: 10px; font-size: 0.875rem; font-weight: 500; z-index: 999; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--green); }
+    .toast.error { background: var(--red); }
+
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏥</div>
+      <div class="logo-text">Medi<span>Core</span></div>
+    </div>
+    <div class="sidebar-section">Main Menu</div>
+    <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="nav-item" href="patients.html"><span class="nav-icon">👤</span> Patients</a>
+    <a class="nav-item active" href="doctors.html"><span class="nav-icon">🩺</span> Doctors</a>
+    <a class="nav-item" href="appointments.html"><span class="nav-icon">📅</span> Appointments</a>
+    <div class="sidebar-section">Finance</div>
+    <a class="nav-item" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+    <div class="sidebar-section">Inventory</div>
+    <a class="nav-item" href="medicines.html"><span class="nav-icon">💊</span> Medicines</a>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Admin</div>
+          <div class="user-role">Administrator</div>
+        </div>
+        <button class="logout-btn" onclick="handleLogout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>🩺 Doctors</h1>
+        <p>Manage your medical staff</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ Add Doctor</button>
+    </div>
+
+    <div class="content">
+      <div class="toolbar">
+        <div class="search-input">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Search by name or specialization..." oninput="filterDoctors()"/>
+        </div>
+        <span id="doctorCount" style="font-size:0.85rem;color:var(--muted)">Loading...</span>
+      </div>
+      <div class="doctors-grid" id="doctorsGrid">
+        <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted)">Loading doctors...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD DOCTOR MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">➕ Add New Doctor</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Full Name *</label>
+            <input type="text" id="f_name" placeholder="Dr. Rajesh Kumar"/>
+          </div>
+          <div class="form-group full">
+            <label>Specialization *</label>
+            <select id="f_spec">
+              <option value="">Select specialization</option>
+              <option>General Medicine</option>
+              <option>Cardiology</option>
+              <option>Orthopedics</option>
+              <option>Pediatrics</option>
+              <option>Gynecology</option>
+              <option>Dermatology</option>
+              <option>Neurology</option>
+              <option>Ophthalmology</option>
+              <option>ENT</option>
+              <option>Psychiatry</option>
+              <option>Radiology</option>
+              <option>Surgery</option>
+              <option>Dentistry</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="f_phone" placeholder="9876543210"/>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="f_email" placeholder="doctor@hospital.com"/>
+          </div>
+          <div class="form-group full">
+            <label>Available Days</label>
+            <input type="text" id="f_days" placeholder="e.g. Mon, Wed, Fri"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="saveBtn" onclick="saveDoctor()">Save Doctor</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    // 🔴 Supabase credentials (inserted)
+    const SUPABASE_URL = 'https://bzwmmslsmffywgzkujhy.supabase.co'
+    const SUPABASE_KEY = 'sb_publishable_3ceJnstIbKpNWD5YNrK3yw_qbB6muz7'
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { window.location.href = 'index.html' }
+    else {
+      document.getElementById('userName').textContent = user.email.split('@')[0]
+      document.getElementById('userAvatar').textContent = user.email[0].toUpperCase()
+    }
+
+    window.handleLogout = async () => { await supabase.auth.signOut(); window.location.href = 'index.html' }
+
+    const colors = ['#1d4ed8','#059669','#d97706','#dc2626','#7c3aed','#0891b2']
+    const colorFor = s => colors[s.charCodeAt(0) % colors.length]
+
+    let allDoctors = []
+
+    async function loadDoctors() {
+      const { data, error } = await supabase.from('doctors').select('*').order('created_at', { ascending: false })
+      if (error) { showToast('Error loading doctors', 'error'); return }
+      allDoctors = data || []
+      renderDoctors(allDoctors)
+    }
+
+    function renderDoctors(doctors) {
+      const grid = document.getElementById('doctorsGrid')
+      document.getElementById('doctorCount').textContent = `${doctors.length} doctor${doctors.length !== 1 ? 's' : ''}`
+      if (doctors.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1"><div class="empty-state">
+          <div class="empty-icon">🩺</div>
+          <h3>No doctors yet</h3>
+          <p>Add your first doctor to get started</p>
+          <button class="btn btn-primary" onclick="openModal()">+ Add Doctor</button>
+        </div></div>`
+        return
+      }
+      grid.innerHTML = doctors.map((d, i) => `
+        <div class="doctor-card" style="animation-delay:${i * 0.05}s">
+          <div class="doctor-card-top">
+            <div class="doc-avatar" style="background:${colorFor(d.full_name)}">${d.full_name[0].toUpperCase()}</div>
+            <div>
+              <div class="doc-name">${d.full_name}</div>
+              <div class="doc-spec">🏥 ${d.specialization || 'General'}</div>
+            </div>
+          </div>
+          <div class="doctor-card-body">
+            <div class="doc-info-row">📞 ${d.phone || 'No phone'}</div>
+            <div class="doc-info-row">✉️ ${d.email || 'No email'}</div>
+            <div class="doc-info-row">📅 ${d.available_days || 'All days'}</div>
+          </div>
+          <div class="doctor-card-footer">
+            <button class="btn btn-danger" onclick="deleteDoctor('${d.id}')">🗑 Delete</button>
+          </div>
+        </div>`).join('')
+    }
+
+    window.filterDoctors = () => {
+      const q = document.getElementById('searchInput').value.toLowerCase()
+      renderDoctors(allDoctors.filter(d =>
+        d.full_name.toLowerCase().includes(q) ||
+        (d.specialization && d.specialization.toLowerCase().includes(q))
+      ))
+    }
+
+    window.openModal = () => document.getElementById('modalOverlay').classList.add('open')
+    window.closeModal = () => { document.getElementById('modalOverlay').classList.remove('open'); resetForm() }
+    window.closeModalOutside = e => { if (e.target.id === 'modalOverlay') closeModal() }
+
+    function resetForm() {
+      ['f_name','f_phone','f_email','f_days'].forEach(id => document.getElementById(id).value = '')
+      document.getElementById('f_spec').value = ''
+    }
+
+    window.saveDoctor = async () => {
+      const name = document.getElementById('f_name').value.trim()
+      const spec = document.getElementById('f_spec').value
+      if (!name || !spec) { showToast('Please fill Name and Specialization', 'error'); return }
+
+      const btn = document.getElementById('saveBtn')
+      btn.textContent = 'Saving...'; btn.disabled = true
+
+      const { error } = await supabase.from('doctors').insert([{
+        full_name: name,
+        specialization: spec,
+        phone: document.getElementById('f_phone').value.trim() || null,
+        email: document.getElementById('f_email').value.trim() || null,
+        available_days: document.getElementById('f_days').value.trim() || null,
+      }])
+
+      btn.textContent = 'Save Doctor'; btn.disabled = false
+      if (error) { showToast('Error: ' + error.message, 'error'); return }
+      showToast('Doctor added successfully! ✅', 'success')
+      closeModal()
+      loadDoctors()
+    }
+
+    window.deleteDoctor = async (id) => {
+      if (!confirm('Delete this doctor?')) return
+      const { error } = await supabase.from('doctors').delete().eq('id', id)
+      if (error) { showToast('Error deleting doctor', 'error'); return }
+      showToast('Doctor deleted', 'success')
+      loadDoctors()
+    }
+
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast')
+      t.textContent = msg; t.className = `toast ${type} show`
+      setTimeout(() => t.classList.remove('show'), 3000)
+    }
+    window.showToast = showToast
+
+    loadDoctors()
+  </script>
+</body>
+</html>

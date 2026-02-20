@@ -1,0 +1,33 @@
+:root{
+  --bg:#f6f8fb;
+  --card:#ffffff;
+  --text:#0f1724;
+  --muted:#64748b;
+  --accent:#2b6cb0;
+  --accent-2:#2c5282;
+  --error:#e53e3e;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{font-family:'DM Sans',system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem}
+.card{width:900px;max-width:96%;display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:transparent}
+.card-left{padding:2rem;color:white;background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%);border-radius:12px 0 0 12px}
+.brand{display:flex;gap:0.75rem;align-items:center}
+.brand-icon{width:48px;height:48px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.brand-name{font-family:'DM Serif Display',serif;font-size:1.2rem}
+.brand-sub{font-size:0.85rem;opacity:0.9}
+h1{font-family:'DM Serif Display',serif;margin:1rem 0 0.5rem}
+.muted{color:var(--muted)}
+.card-right{background:var(--card);padding:2rem;border-radius:0 12px 12px 0;display:flex;align-items:center;justify-content:center}
+.form{width:100%;max-width:360px}
+.form h2{margin-bottom:1rem}
+.field{display:flex;flex-direction:column;margin-bottom:0.75rem}
+.field label{font-size:0.85rem;color:var(--muted);margin-bottom:0.35rem}
+.field input{padding:0.6rem 0.75rem;border:1px solid #e6eef8;border-radius:8px;font-size:1rem}
+.actions{display:flex;gap:0.5rem;margin-top:0.75rem}
+.btn{padding:0.6rem 0.9rem;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid #cbd5e1;color:var(--text)}
+.message{margin-top:0.75rem;font-size:0.95rem}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.25rem;background:white;border-bottom:1px solid #eef2f7}
+.centered-content{padding:3rem}

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediCore — Billing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-w: 260px; --bg: #f4f6fb; --white: #ffffff; --text: #0f172a;
+      --muted: #64748b; --border: #e2e8f0; --blue: #1d4ed8; --blue-light: #eff6ff;
+      --blue-mid: #3b82f6; --green: #059669; --green-light: #ecfdf5;
+      --orange: #d97706; --orange-light: #fffbeb; --red: #dc2626;
+      --red-light: #fef2f2; --sidebar-bg: #0f172a; --sidebar-text: #94a3b8;
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); min-height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; }
+    .sidebar-logo { padding: 1.75rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .logo-icon { width: 40px; height: 40px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .logo-text { font-size: 1.2rem; font-weight: 700; color: white; }
+    .logo-text span { color: var(--blue-mid); }
+    .sidebar-section { padding: 1.25rem 1rem 0.5rem; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: #334155; font-weight: 600; }
+    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; margin: 0.15rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--sidebar-text); font-size: 0.9rem; transition: all 0.2s; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+    .nav-item.active { background: var(--blue); color: white; font-weight: 500; }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding: 1rem; border-top: 1px solid rgba(255,255,255,0.06); }
+    .user-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.04); }
+    .user-avatar { width: 36px; height: 36px; background: var(--blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 0.85rem; }
+    .user-info { flex: 1; }
+    .user-name { font-size: 0.85rem; color: white; font-weight: 500; }
+    .user-role { font-size: 0.72rem; color: var(--sidebar-text); }
+    .logout-btn { background: none; border: none; color: var(--sidebar-text); cursor: pointer; font-size: 1rem; transition: color 0.2s; }
+    .logout-btn:hover { color: var(--red); }
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .topbar-left h1 { font-size: 1.3rem; font-weight: 700; }
+    .topbar-left p { font-size: 0.8rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-success { background: var(--green-light); color: var(--green); }
+    .btn-success:hover { background: var(--green); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-orange { background: var(--orange-light); color: var(--orange); }
+    .btn-orange:hover { background: var(--orange); color: white; }
+    .content { padding: 2rem; }
+
+    /* STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--white); border-radius: 12px; padding: 1.5rem; border: 1px solid var(--border); }
+    .stat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+    .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    .stat-icon.green { background: var(--green-light); }
+    .stat-icon.orange { background: var(--orange-light); }
+    .stat-icon.blue { background: var(--blue-light); }
+    .stat-num { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-label { font-size: 0.82rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+    .search-input { display: flex; align-items: center; gap: 0.5rem; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 1rem; flex: 1; max-width: 380px; }
+    .search-input input { border: none; background: none; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; width: 100%; }
+    .filter-tabs { display: flex; gap: 0.5rem; }
+    .filter-tab { padding: 0.45rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--muted); transition: all 0.2s; font-family: 'Outfit', sans-serif; }
+    .filter-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+    .table-card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+    .table-card table { width: 100%; border-collapse: collapse; }
+    .table-card th { text-align: left; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.9rem 1.5rem; background: var(--bg); font-weight: 500; }
+    .table-card td { padding: 1rem 1.5rem; font-size: 0.875rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .table-card tr:last-child td { border-bottom: none; }
+    .table-card tbody tr:hover td { background: #fafbff; }
+    .p-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 0.8rem; flex-shrink: 0; }
+    .patient-cell { display: flex; align-items: center; gap: 0.75rem; }
+    .status-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.72rem; font-weight: 500; }
+    .status-badge.paid { background: var(--green-light); color: var(--green); }
+    .status-badge.unpaid { background: var(--red-light); color: var(--red); }
+    .status-badge.partial { background: var(--orange-light); color: var(--orange); }
+    .action-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--white); border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; transform: translateY(20px); transition: transform 0.2s; }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 1.1rem; font-weight: 600; }
+    .modal-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--muted); }
+    .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group label { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea { padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; transition: border-color 0.2s; background: var(--bg); }
+    .form-group input:focus, .form-group select:focus { border-color: var(--blue); background: white; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.75rem; }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.875rem; margin-bottom: 1.5rem; }
+    .toast { position: fixed; bottom: 2rem; right: 2rem; color: white; padding: 0.9rem 1.5rem; border-radius: 10px; font-size: 0.875rem; font-weight: 500; z-index: 999; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--green); }
+    .toast.error { background: var(--red); }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏥</div>
+      <div class="logo-text">Medi<span>Core</span></div>
+    </div>
+    <div class="sidebar-section">Main Menu</div>
+    <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="nav-item" href="patients.html"><span class="nav-icon">👤</span> Patients</a>
+    <a class="nav-item" href="doctors.html"><span class="nav-icon">🩺</span> Doctors</a>
+    <a class="nav-item" href="appointments.html"><span class="nav-icon">📅</span> Appointments</a>
+    <div class="sidebar-section">Finance</div>
+    <a class="nav-item active" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+    <div class="sidebar-section">Inventory</div>
+    <a class="nav-item" href="medicines.html"><span class="nav-icon">💊</span> Medicines</a>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Admin</div>
+          <div class="user-role">Administrator</div>
+        </div>
+        <button class="logout-btn" onclick="handleLogout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>💰 Billing</h1>
+        <p>Manage payments and generate invoices</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ Create Bill</button>
+    </div>
+
+    <div class="content">
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-top"><div class="stat-icon green">✅</div></div>
+          <div class="stat-num" id="paidTotal">₹0</div>
+          <div class="stat-label">Total Collected</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><div class="stat-icon orange">⏳</div></div>
+          <div class="stat-num" id="unpaidTotal">₹0</div>
+          <div class="stat-label">Pending Amount</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><div class="stat-icon blue">🧾</div></div>
+          <div class="stat-num" id="totalBills">0</div>
+          <div class="stat-label">Total Bills</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-input">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Search by patient name..." oninput="filterBills()"/>
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-tab" onclick="setFilter('paid',this)">Paid</button>
+          <button class="filter-tab" onclick="setFilter('unpaid',this)">Unpaid</button>
+          <button class="filter-tab" onclick="setFilter('partial',this)">Partial</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="billsBody">
+            <tr><td colspan="6" style="text-align:center;padding:3rem;color:var(--muted)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">🧾 Create New Bill</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Patient *</label>
+          <select id="f_patient"><option value="">Select patient</option></select>
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <input type="text" id="f_desc" placeholder="e.g. Consultation, Surgery, Lab Tests"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount (₹) *</label>
+            <input type="number" id="f_amount" placeholder="500" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Payment Status *</label>
+            <select id="f_status">
+              <option value="unpaid">Unpaid</option>
+              <option value="paid">Paid</option>
+              <option value="partial">Partial</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="saveBtn" onclick="saveBill()">Create Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    // 🔴 Supabase credentials (inserted)
+    const SUPABASE_URL = 'https://bzwmmslsmffywgzkujhy.supabase.co'
+    const SUPABASE_KEY = 'sb_publishable_3ceJnstIbKpNWD5YNrK3yw_qbB6muz7'
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { window.location.href = 'index.html' }
+    else {
+      document.getElementById('userName').textContent = user.email.split('@')[0]
+      document.getElementById('userAvatar').textContent = user.email[0].toUpperCase()
+    }
+
+    window.handleLogout = async () => { await supabase.auth.signOut(); window.location.href = 'index.html' }
+
+    const colors = ['#1d4ed8','#059669','#d97706','#dc2626','#7c3aed','#0891b2']
+    const colorFor = s => colors[s.charCodeAt(0) % colors.length]
+
+    let allBills = []
+    let currentFilter = 'all'
+
+    async function loadPatients() {
+      const sel = document.getElementById('f_patient')
+      if (!sel) return
+      sel.innerHTML = '<option value="">Select patient</option>'
+      try {
+        const { data, error } = await supabase.from('patients').select('id, full_name').order('full_name')
+        if (error) { showToast('Error loading patients', 'error'); return }
+        (data || []).forEach(p => {
+          const opt = document.createElement('option')
+          opt.value = p.id
+          opt.textContent = p.full_name
+          sel.appendChild(opt)
+        })
+      } catch (err) {
+        showToast('Failed to load patients', 'error')
+      }
+    }
+
+    async function loadBills() {
+      const { data, error } = await supabase
+        .from('bills')
+        .select('*, patients(full_name)')
+        .order('created_at', { ascending: false })
+      if (error) { showToast('Error loading bills', 'error'); return }
+      allBills = data || []
+      updateStats()
+      renderBills()
+    }
+
+    function updateStats() {
+      const paid = allBills.filter(b => b.payment_status === 'paid').reduce((s, b) => s + (b.amount || 0), 0)
+      const unpaid = allBills.filter(b => b.payment_status !== 'paid').reduce((s, b) => s + (b.amount || 0), 0)
+      document.getElementById('paidTotal').textContent = '₹' + paid.toLocaleString('en-IN')
+      document.getElementById('unpaidTotal').textContent = '₹' + unpaid.toLocaleString('en-IN')
+      document.getElementById('totalBills').textContent = allBills.length
+    }
+
+    function renderBills() {
+      const q = document.getElementById('searchInput').value.toLowerCase()
+      let filtered = allBills
+      if (currentFilter !== 'all') filtered = filtered.filter(b => b.payment_status === currentFilter)
+      if (q) filtered = filtered.filter(b => (b.patients?.full_name || '').toLowerCase().includes(q))
+
+      const tbody = document.getElementById('billsBody')
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">
+          <div class="empty-icon">🧾</div>
+          <h3>No bills found</h3>
+          <p>Create a new bill to get started</p>
+          <button class="btn btn-primary" onclick="openModal()">+ Create Bill</button>
+        </div></td></tr>`
+        return
+      }
+      tbody.innerHTML = filtered.map(b => {
+        const name = b.patients?.full_name || 'Unknown'
+        const date = new Date(b.created_at).toLocaleDateString('en-IN')
+        const status = b.payment_status || 'unpaid'
+        return `<tr>
+          <td><div class="patient-cell">
+            <div class="p-avatar" style="background:${colorFor(name)}">${name[0].toUpperCase()}</div>
+            <span style="font-weight:500">${name}</span>
+          </div></td>
+          <td style="color:var(--muted)">${b.description || '—'}</td>
+          <td><strong>₹${Number(b.amount || 0).toLocaleString('en-IN')}</strong></td>
+          <td><span class="status-badge ${status}">${status}</span></td>
+          <td style="color:var(--muted);font-size:0.8rem">${date}</td>
+          <td><div class="action-btns">
+            <button class="btn btn-orange" style="font-size:0.78rem;padding:0.4rem 0.75rem" onclick='downloadPDF(${JSON.stringify(b)}, "${name}")'>📄 PDF</button>
+            ${status !== 'paid' ? `<button class="btn btn-success" style="font-size:0.78rem;padding:0.4rem 0.75rem" onclick="markPaid('${b.id}')">✓ Paid</button>` : ''}
+          </div></td>
+        </tr>`
+      }).join('')
+    }
+
+    window.filterBills = renderBills
+    window.setFilter = (f, el) => {
+      currentFilter = f
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'))
+      el.classList.add('active')
+      renderBills()
+    }
+
+    window.markPaid = async (id) => {
+      const { error } = await supabase.from('bills').update({ payment_status: 'paid' }).eq('id', id)
+      if (error) { showToast('Error updating bill', 'error'); return }
+      showToast('Marked as paid ✅', 'success')
+      loadBills()
+    }
+
+    window.downloadPDF = (bill, patientName) => {
+      const { jsPDF } = window.jspdf
+      const doc = new jsPDF()
+
+      // Header
+      doc.setFillColor(29, 78, 216)
+      doc.rect(0, 0, 210, 40, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(22)
+      doc.setFont('helvetica', 'bold')
+      doc.text('MediCore Hospital', 20, 20)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.text('Payment Invoice', 20, 30)
+
+      // Bill info
+      doc.setTextColor(0, 0, 0)
+      doc.setFontSize(12)
+      doc.setFont('helvetica', 'bold')
+      doc.text('INVOICE DETAILS', 20, 60)
+      doc.setLineWidth(0.5)
+      doc.line(20, 63, 190, 63)
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(11)
+      doc.text(`Patient Name:`, 20, 78)
+      doc.setFont('helvetica', 'bold')
+      doc.text(patientName, 80, 78)
+
+      doc.setFont('helvetica', 'normal')
+      doc.text(`Description:`, 20, 90)
+      doc.setFont('helvetica', 'bold')
+      doc.text(bill.description || 'Medical Service', 80, 90)
+
+      doc.setFont('helvetica', 'normal')
+      doc.text(`Date:`, 20, 102)
+      doc.setFont('helvetica', 'bold')
+      doc.text(new Date(bill.created_at).toLocaleDateString('en-IN'), 80, 102)
+
+      doc.setFont('helvetica', 'normal')
+      doc.text(`Status:`, 20, 114)
+      doc.setFont('helvetica', 'bold')
+      doc.text((bill.payment_status || 'unpaid').toUpperCase(), 80, 114)
+
+      // Amount box
+      doc.setFillColor(240, 249, 255)
+      doc.roundedRect(20, 130, 170, 30, 4, 4, 'F')
+      doc.setFontSize(13)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(100, 116, 139)
+      doc.text('Total Amount', 30, 148)
+      doc.setFontSize(18)
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(29, 78, 216)
+      doc.text(`Rs. ${Number(bill.amount || 0).toLocaleString('en-IN')}`, 120, 148)
+
+      // Footer
+      doc.setTextColor(150, 150, 150)
+      doc.setFontSize(9)
+      doc.setFont('helvetica', 'normal')
+      doc.text('Thank you for choosing MediCore Hospital.', 20, 200)
+      doc.text('For queries contact: admin@medicore.com', 20, 208)
+
+      doc.save(`Invoice_${patientName}_${Date.now()}.pdf`)
+      showToast('PDF downloaded! 📄', 'success')
+    }
+
+    window.openModal = async () => {
+      try {
+        await loadPatients()
+        document.getElementById('modalOverlay').classList.add('open')
+      } catch (err) {
+        showToast('Unable to open modal: failed to load patients', 'error')
+      }
+    }
+    window.closeModal = () => { document.getElementById('modalOverlay').classList.remove('open'); resetForm() }
+    window.closeModalOutside = e => { if (e.target.id === 'modalOverlay') closeModal() }
+
+    function resetForm() {
+      document.getElementById('f_patient').value = ''
+      document.getElementById('f_desc').value = ''
+      document.getElementById('f_amount').value = ''
+      document.getElementById('f_status').value = 'unpaid'
+    }
+
+    window.saveBill = async () => {
+      const patient_id = document.getElementById('f_patient').value
+      const description = document.getElementById('f_desc').value.trim()
+      const amount = document.getElementById('f_amount').value
+      const payment_status = document.getElementById('f_status').value
+      if (!patient_id || !description || !amount) { showToast('Please fill all required fields', 'error'); return }
+
+      const btn = document.getElementById('saveBtn')
+      btn.textContent = 'Creating...'; btn.disabled = true
+
+      const { error } = await supabase.from('bills').insert([{
+        patient_id, description, amount: parseFloat(amount), payment_status
+      }])
+
+      btn.textContent = 'Create Bill'; btn.disabled = false
+      if (error) { showToast('Error: ' + error.message, 'error'); return }
+      showToast('Bill created! ✅', 'success')
+      closeModal()
+      loadBills()
+    }
+
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast')
+      t.textContent = msg; t.className = `toast ${type} show`
+      setTimeout(() => t.classList.remove('show'), 3000)
+    }
+
+    loadBills()
+  </script>
+</body>
+</html>

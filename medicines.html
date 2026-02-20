@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediCore — Medicines</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-w: 260px; --bg: #f4f6fb; --white: #ffffff; --text: #0f172a;
+      --muted: #64748b; --border: #e2e8f0; --blue: #1d4ed8; --blue-light: #eff6ff;
+      --blue-mid: #3b82f6; --green: #059669; --green-light: #ecfdf5;
+      --orange: #d97706; --orange-light: #fffbeb; --red: #dc2626;
+      --red-light: #fef2f2; --sidebar-bg: #0f172a; --sidebar-text: #94a3b8;
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); min-height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; }
+    .sidebar-logo { padding: 1.75rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .logo-icon { width: 40px; height: 40px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .logo-text { font-size: 1.2rem; font-weight: 700; color: white; }
+    .logo-text span { color: var(--blue-mid); }
+    .sidebar-section { padding: 1.25rem 1rem 0.5rem; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: #334155; font-weight: 600; }
+    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; margin: 0.15rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--sidebar-text); font-size: 0.9rem; transition: all 0.2s; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+    .nav-item.active { background: var(--blue); color: white; font-weight: 500; }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding: 1rem; border-top: 1px solid rgba(255,255,255,0.06); }
+    .user-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.04); }
+    .user-avatar { width: 36px; height: 36px; background: var(--blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 0.85rem; }
+    .user-info { flex: 1; }
+    .user-name { font-size: 0.85rem; color: white; font-weight: 500; }
+    .user-role { font-size: 0.72rem; color: var(--sidebar-text); }
+    .logout-btn { background: none; border: none; color: var(--sidebar-text); cursor: pointer; font-size: 1rem; transition: color 0.2s; }
+    .logout-btn:hover { color: var(--red); }
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .topbar-left h1 { font-size: 1.3rem; font-weight: 700; }
+    .topbar-left p { font-size: 0.8rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-danger { background: var(--red-light); color: var(--red); }
+    .btn-danger:hover { background: var(--red); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+    .content { padding: 2rem; }
+
+    /* STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--white); border-radius: 12px; padding: 1.25rem 1.5rem; border: 1px solid var(--border); display: flex; align-items: center; gap: 1rem; }
+    .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+    .stat-icon.blue { background: var(--blue-light); }
+    .stat-icon.green { background: var(--green-light); }
+    .stat-icon.orange { background: var(--orange-light); }
+    .stat-icon.red { background: var(--red-light); }
+    .stat-num { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+    .search-input { display: flex; align-items: center; gap: 0.5rem; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 1rem; flex: 1; max-width: 380px; }
+    .search-input input { border: none; background: none; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; width: 100%; }
+    .filter-tabs { display: flex; gap: 0.5rem; }
+    .filter-tab { padding: 0.45rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--muted); transition: all 0.2s; font-family: 'Outfit', sans-serif; }
+    .filter-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+    /* TABLE */
+    .table-card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+    .table-card table { width: 100%; border-collapse: collapse; }
+    .table-card th { text-align: left; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.9rem 1.5rem; background: var(--bg); font-weight: 500; }
+    .table-card td { padding: 1rem 1.5rem; font-size: 0.875rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .table-card tr:last-child td { border-bottom: none; }
+    .table-card tbody tr:hover td { background: #fafbff; }
+    .med-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .med-cell { display: flex; align-items: center; gap: 0.75rem; }
+    .stock-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+    .stock-badge.ok { background: var(--green-light); color: var(--green); }
+    .stock-badge.low { background: var(--orange-light); color: var(--orange); }
+    .stock-badge.critical { background: var(--red-light); color: var(--red); }
+    .stock-bar-wrap { display: flex; align-items: center; gap: 0.75rem; }
+    .stock-bar { width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .stock-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+    .stock-fill.ok { background: var(--green); }
+    .stock-fill.low { background: var(--orange); }
+    .stock-fill.critical { background: var(--red); }
+    .exp-warning { color: var(--red); font-weight: 500; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--white); border-radius: 16px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; transform: translateY(20px); transition: transform 0.2s; }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 1.1rem; font-weight: 600; }
+    .modal-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--muted); }
+    .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group label { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .form-group input, .form-group select { padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.875rem; color: var(--text); outline: none; transition: border-color 0.2s; background: var(--bg); }
+    .form-group input:focus, .form-group select:focus { border-color: var(--blue); background: white; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.75rem; }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.875rem; margin-bottom: 1.5rem; }
+    .toast { position: fixed; bottom: 2rem; right: 2rem; color: white; padding: 0.9rem 1.5rem; border-radius: 10px; font-size: 0.875rem; font-weight: 500; z-index: 999; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--green); }
+    .toast.error { background: var(--red); }
+    .action-btns { display: flex; gap: 0.4rem; }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏥</div>
+      <div class="logo-text">Medi<span>Core</span></div>
+    </div>
+    <div class="sidebar-section">Main Menu</div>
+    <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="nav-item" href="patients.html"><span class="nav-icon">👤</span> Patients</a>
+    <a class="nav-item" href="doctors.html"><span class="nav-icon">🩺</span> Doctors</a>
+    <a class="nav-item" href="appointments.html"><span class="nav-icon">📅</span> Appointments</a>
+    <div class="sidebar-section">Finance</div>
+    <a class="nav-item" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+    <div class="sidebar-section">Inventory</div>
+    <a class="nav-item active" href="medicines.html"><span class="nav-icon">💊</span> Medicines</a>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Admin</div>
+          <div class="user-role">Administrator</div>
+        </div>
+        <button class="logout-btn" onclick="handleLogout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>💊 Medicines</h1>
+        <p>Track medicine inventory and stock levels</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ Add Medicine</button>
+    </div>
+
+    <div class="content">
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon blue">💊</div>
+          <div>
+            <div class="stat-num" id="totalMeds">—</div>
+            <div class="stat-label">Total Medicines</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div>
+            <div class="stat-num" id="inStock">—</div>
+            <div class="stat-label">In Stock</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">⚠️</div>
+          <div>
+            <div class="stat-num" id="lowStock">—</div>
+            <div class="stat-label">Low Stock</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">❌</div>
+          <div>
+            <div class="stat-num" id="criticalStock">—</div>
+            <div class="stat-label">Critical / Out</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-input">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Search medicine name..." oninput="filterMeds()"/>
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-tab" onclick="setFilter('ok',this)">In Stock</button>
+          <button class="filter-tab" onclick="setFilter('low',this)">Low Stock</button>
+          <button class="filter-tab" onclick="setFilter('critical',this)">Critical</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Unit</th>
+              <th>Price</th>
+              <th>Stock Level</th>
+              <th>Expiry Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="medsBody">
+            <tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--muted)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">💊 Add New Medicine</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Medicine Name *</label>
+          <input type="text" id="f_name" placeholder="e.g. Paracetamol 500mg"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantity *</label>
+            <input type="number" id="f_qty" placeholder="100" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <select id="f_unit">
+              <option value="tablets">Tablets</option>
+              <option value="capsules">Capsules</option>
+              <option value="ml">ml (Syrup)</option>
+              <option value="vials">Vials</option>
+              <option value="strips">Strips</option>
+              <option value="bottles">Bottles</option>
+              <option value="pcs">Pieces</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price per unit (₹)</label>
+            <input type="number" id="f_price" placeholder="10" min="0" step="0.01"/>
+          </div>
+          <div class="form-group">
+            <label>Expiry Date</label>
+            <input type="date" id="f_expiry"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="saveBtn" onclick="saveMedicine()">Add Medicine</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    // 🔴 Supabase credentials (inserted)
+    const SUPABASE_URL = 'https://bzwmmslsmffywgzkujhy.supabase.co'
+    const SUPABASE_KEY = 'sb_publishable_3ceJnstIbKpNWD5YNrK3yw_qbB6muz7'
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { window.location.href = 'index.html' }
+    else {
+      document.getElementById('userName').textContent = user.email.split('@')[0]
+      document.getElementById('userAvatar').textContent = user.email[0].toUpperCase()
+    }
+
+    window.handleLogout = async () => { await supabase.auth.signOut(); window.location.href = 'index.html' }
+
+    let allMeds = []
+    let currentFilter = 'all'
+
+    const getStockStatus = qty => qty > 50 ? 'ok' : qty > 10 ? 'low' : 'critical'
+    const getStockLabel = qty => qty > 50 ? '✅ Good' : qty > 10 ? '⚠️ Low' : qty === 0 ? '❌ Out' : '🔴 Critical'
+
+    async function loadMedicines() {
+      const { data, error } = await supabase.from('medicines').select('*').order('name')
+      if (error) { showToast('Error loading medicines', 'error'); return }
+      allMeds = data || []
+      updateStats()
+      renderMeds()
+    }
+
+    function updateStats() {
+      const ok = allMeds.filter(m => m.quantity > 50).length
+      const low = allMeds.filter(m => m.quantity > 10 && m.quantity <= 50).length
+      const critical = allMeds.filter(m => m.quantity <= 10).length
+      document.getElementById('totalMeds').textContent = allMeds.length
+      document.getElementById('inStock').textContent = ok
+      document.getElementById('lowStock').textContent = low
+      document.getElementById('criticalStock').textContent = critical
+    }
+
+    function renderMeds() {
+      const q = document.getElementById('searchInput').value.toLowerCase()
+      let filtered = allMeds
+      if (currentFilter !== 'all') filtered = filtered.filter(m => getStockStatus(m.quantity) === currentFilter)
+      if (q) filtered = filtered.filter(m => m.name.toLowerCase().includes(q))
+
+      const tbody = document.getElementById('medsBody')
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+          <div class="empty-icon">💊</div>
+          <h3>No medicines found</h3>
+          <p>Add your first medicine to the inventory</p>
+          <button class="btn btn-primary" onclick="openModal()">+ Add Medicine</button>
+        </div></td></tr>`
+        return
+      }
+
+      const today = new Date()
+      tbody.innerHTML = filtered.map(m => {
+        const status = getStockStatus(m.quantity)
+        const pct = Math.min((m.quantity / 100) * 100, 100)
+        const expDate = m.expiry_date ? new Date(m.expiry_date) : null
+        const isExpiringSoon = expDate && (expDate - today) / (1000*60*60*24) < 30
+        const isExpired = expDate && expDate < today
+        const expText = expDate ? expDate.toLocaleDateString('en-IN') : '—'
+        return `<tr>
+          <td><div class="med-cell">
+            <div class="med-icon">💊</div>
+            <span style="font-weight:500">${m.name}</span>
+          </div></td>
+          <td style="color:var(--muted)">${m.unit || '—'}</td>
+          <td><strong>₹${m.price ? Number(m.price).toLocaleString('en-IN') : '—'}</strong></td>
+          <td><div class="stock-bar-wrap">
+            <div class="stock-bar"><div class="stock-fill ${status}" style="width:${pct}%"></div></div>
+            <span style="font-size:0.82rem;color:var(--muted);min-width:30px">${m.quantity}</span>
+          </div></td>
+          <td class="${isExpired ? 'exp-warning' : isExpiringSoon ? 'exp-warning' : ''}">${isExpired ? '⚠️ EXPIRED ' : isExpiringSoon ? '⚠️ Soon: ' : ''}${expText}</td>
+          <td><span class="stock-badge ${status}">${getStockLabel(m.quantity)}</span></td>
+          <td><div class="action-btns">
+            <button class="btn btn-primary" style="font-size:0.78rem;padding:0.4rem 0.75rem" onclick="restockMed('${m.id}', ${m.quantity})">+ Restock</button>
+            <button class="btn btn-danger" style="font-size:0.78rem;padding:0.4rem 0.75rem" onclick="deleteMed('${m.id}')">🗑</button>
+          </div></td>
+        </tr>`
+      }).join('')
+    }
+
+    window.filterMeds = renderMeds
+    window.setFilter = (f, el) => {
+      currentFilter = f
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'))
+      el.classList.add('active')
+      renderMeds()
+    }
+
+    window.restockMed = async (id, current) => {
+      const qty = prompt(`Current stock: ${current}\nEnter quantity to ADD:`)
+      if (!qty || isNaN(qty) || Number(qty) <= 0) return
+      const { error } = await supabase.from('medicines').update({ quantity: current + Number(qty) }).eq('id', id)
+      if (error) { showToast('Error restocking', 'error'); return }
+      showToast(`Added ${qty} units ✅`, 'success')
+      loadMedicines()
+    }
+
+    window.deleteMed = async (id) => {
+      if (!confirm('Delete this medicine?')) return
+      const { error } = await supabase.from('medicines').delete().eq('id', id)
+      if (error) { showToast('Error deleting', 'error'); return }
+      showToast('Medicine deleted', 'success')
+      loadMedicines()
+    }
+
+    window.openModal = () => document.getElementById('modalOverlay').classList.add('open')
+    window.closeModal = () => { document.getElementById('modalOverlay').classList.remove('open'); resetForm() }
+    window.closeModalOutside = e => { if (e.target.id === 'modalOverlay') closeModal() }
+
+    function resetForm() {
+      ['f_name','f_qty','f_price','f_expiry'].forEach(id => document.getElementById(id).value = '')
+      document.getElementById('f_unit').value = 'tablets'
+    }
+
+    window.saveMedicine = async () => {
+      const name = document.getElementById('f_name').value.trim()
+      const qty = document.getElementById('f_qty').value
+      if (!name || !qty) { showToast('Please fill Name and Quantity', 'error'); return }
+
+      const btn = document.getElementById('saveBtn')
+      btn.textContent = 'Saving...'; btn.disabled = true
+
+      const { error } = await supabase.from('medicines').insert([{
+        name,
+        quantity: parseInt(qty),
+        unit: document.getElementById('f_unit').value,
+        price: document.getElementById('f_price').value ? parseFloat(document.getElementById('f_price').value) : null,
+        expiry_date: document.getElementById('f_expiry').value || null,
+      }])
+
+      btn.textContent = 'Add Medicine'; btn.disabled = false
+      if (error) { showToast('Error: ' + error.message, 'error'); return }
+      showToast('Medicine added! ✅', 'success')
+      closeModal()
+      loadMedicines()
+    }
+
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast')
+      t.textContent = msg; t.className = `toast ${type} show`
+      setTimeout(() => t.classList.remove('show'), 3000)
+    }
+
+    loadMedicines()
+  </script>
+</body>
+</html>
